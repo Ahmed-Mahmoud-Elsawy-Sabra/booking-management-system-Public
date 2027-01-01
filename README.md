@@ -1,91 +1,34 @@
 # Booking Management System
 
-Booking Management System is a clinic/hospital booking management application built using **Spring Boot** and **Java**, managed with **Maven**, and deployable via **Docker**.
+Java/Spring Boot API for managing patients, accounts, and clinic bookings. The repository contains a PostgreSQL-backed service, a Dockerfile, and a GitHub Actions build/publish workflow.
 
----
+## Local setup
 
-## Technologies Used
-
-* **Java 21 & Spring Boot**
-* **Spring Data JPA** with **PostgreSQL / H2**
-* **Maven** for dependency and build management
-* **Docker** for containerization
-* **Spring Cache** for performance optimization
-* **Spring Security (optional)** for user management
-
----
-
-## Features
-
-1. Patient management (CRUD) linked with accounts.
-2. Pagination and sorting for patients (`getPagedPatients`).
-3. Caching using Spring Cache for faster data access.
-4. Unit and Integration Tests to ensure business logic and integration correctness.
-5. Docker-ready with CI/CD via GitHub Actions.
-
----
-
-## Running the Project Locally
-
-### 1. Database
-
-Use **PostgreSQL** or **H2 in-memory** for quick testing.
-
-### 2. Build Project
+Requires Java 21 and Docker with Compose.
 
 ```bash
-mvn clean package -DskipTests
+cp .env.example .env
+# Edit .env with your own database password.
+docker compose up --build
 ```
 
-### 3. Run Project
+The API is configured for port **2006**. For local Maven development, run PostgreSQL separately and set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` for your environment.
 
 ```bash
-java -jar target/booking-management-system.jar
+./mvnw test
+./mvnw package
 ```
 
-### 4. Run with Docker
+## Repository layout
 
-```bash
-docker build -t ineutrono/booking-management-system:latest .
-docker run -p 2006:2006 ineutrono/booking-management-system:latest
-```
+- `src/main/java/com/BookingManagementSystem/Controller/`: HTTP endpoints
+- `Service/`: booking, account, patient, and notification logic
+- `Repository/`: persistence interfaces
+- `Configuration/`: Spring Security configuration
+- `docker-compose.yml`: application and PostgreSQL services
 
-* Access the app at: `http://localhost:2006`
+## Deployment and security notes
 
----
+GitHub Actions builds and pushes the container image using repository secrets. Check the workflow and Docker Hub ownership before enabling publishing on your fork. The local `.env` file must not be committed. Credentials previously stored in committed files should be rotated; deleting a file does not remove it from Git history.
 
-## Tests
-
-* **Unit Tests:** Test service logic with Mockito.
-* **Integration Tests:** Test interaction of Controller + Service + Repository + Database.
-
-```bash
-mvn test
-```
-
----
-
-## CI/CD
-
-* Configured with **GitHub Actions**
-* Automatically builds and pushes Docker image to Docker Hub on push to `main` branch.
-
----
-
-## Docker Hub
-
-Official image available at: [https://hub.docker.com/repository/docker/ineutrono/booking-management-system/general](https://hub.docker.com/repository/docker/ineutrono/booking-management-system/general)
-
----
-
-## Contribution
-
-* Developers can add features or improve code.
-* Please open Issues or Pull Requests for contributions.
-
----
-
-## License
-
-* Project is under **MIT License**.
-# booking-management-system-Public
+This is a learning project. Before exposing it publicly, review OAuth client credentials in `SecurityConfig.java`, limit Actuator endpoints, and configure production secrets and error handling.
