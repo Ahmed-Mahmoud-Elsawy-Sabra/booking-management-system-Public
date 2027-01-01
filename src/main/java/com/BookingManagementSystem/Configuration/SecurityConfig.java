@@ -9,6 +9,7 @@ import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -163,10 +164,15 @@ public class SecurityConfig {
     //  Register OAuth2 / OIDC client
     // --------------------------------------------
     @Bean
-    public RegisteredClientRepository registeredClientRepository(PasswordEncoder passwordEncoder) {
+    public RegisteredClientRepository registeredClientRepository(PasswordEncoder passwordEncoder,
+            @Value("${BOOKING_OIDC_CLIENT_SECRET}") String oidcSecret,
+            @Value("${BOOKING_POSTMAN_CLIENT_SECRET}") String postmanSecret) {
+        if (oidcSecret.isBlank() || postmanSecret.isBlank() || oidcSecret.equals(postmanSecret)) {
+            throw new IllegalArgumentException("Configure distinct non-empty OAuth client secrets");
+        }
         RegisteredClient oidcClient = RegisteredClient.withId(UUID.randomUUID().toString())
                 .clientId("oidc-client")
-                .clientSecret(passwordEncoder.encode("secret"))
+                .clientSecret(passwordEncoder.encode(oidcSecret))
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
@@ -180,7 +186,7 @@ public class SecurityConfig {
         //Testing API with postman
         RegisteredClient postmanClient = RegisteredClient.withId(UUID.randomUUID().toString())
                 .clientId("postman-client")
-                .clientSecret(passwordEncoder.encode("postman-secret"))
+                .clientSecret(passwordEncoder.encode(postmanSecret))
                 .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                 .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
                 .scope("api:read")

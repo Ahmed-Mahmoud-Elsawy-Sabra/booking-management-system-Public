@@ -1,0 +1,40 @@
+name: Booking verification
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: booking_ci
+          POSTGRES_USER: booking_ci
+          POSTGRES_PASSWORD: ci-only-db-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U booking_ci -d booking_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://127.0.0.1:5432/booking_ci
+      SPRING_DATASOURCE_USERNAME: booking_ci
+      SPRING_DATASOURCE_PASSWORD: ci-only-db-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Generate ephemeral OAuth secrets
+        run: |
+          echo "BOOKING_OIDC_CLIENT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "BOOKING_POSTMAN_CLIENT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: mvn --batch-mode clean verify
